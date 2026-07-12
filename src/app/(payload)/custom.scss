@@ -1,0 +1,11 @@
+/**
+ * Admin panel overrides. Payload exposes its design tokens as CSS variables
+ * (--theme-elevation-*, --theme-text, --theme-success-*, etc.), so styling with
+ * them gives us light/dark theming for free.
+ */
+
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--base);
+}

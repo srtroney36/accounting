@@ -1,36 +1,64 @@
-# Next.js + PostgreSQL Auth Starter
+# Buno Home Decor — Accounting & Order Management
 
-This is a [Next.js](https://nextjs.org/) starter kit that uses [NextAuth.js](https://next-auth.js.org/) for simple email + password login, [Drizzle](https://orm.drizzle.team) as the ORM, and a [Neon Postgres](https://vercel.com/postgres) database to persist the data.
+Internal accounting and order management for Buno Home Decor. Built on **Payload 3** (Next 16 + React 19 + Postgres). The Payload admin panel *is* the app.
 
-## Deploy Your Own
-
-You can clone & deploy it to Vercel with one click:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?demo-title=Next.js%20Prisma%20PostgreSQL%20Auth%20Starter&demo-description=Simple%20Next.js%2013%20starter%20kit%20that%20uses%20Next-Auth%20for%20auth%20and%20Prisma%20PostgreSQL%20as%20a%20database.&demo-url=https%3A%2F%2Fnextjs-postgres-auth.vercel.app%2F&demo-image=%2F%2Fimages.ctfassets.net%2Fe5382hct74si%2F7rsVQ1ZBSiWe9JGO6FUeZZ%2F210cba91036ca912b2770e0bd5d6cc5d%2Fthumbnail.png&project-name=Next.js%%20Prisma%20PostgreSQL%20Auth%20Starter&repository-name=nextjs-postgres-auth-starter&repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnextjs-postgres-auth-starter&from=templates&skippable-integrations=1&env=AUTH_SECRET&envDescription=Generate%20a%20random%20secret%3A&envLink=https://generate-secret.vercel.app/&stores=%5B%7B"type"%3A"postgres"%7D%5D)
-
-## Developing Locally
-
-You can clone & create this repo with the following command
+## Running it
 
 ```bash
-npx create-next-app nextjs-typescript-starter --example "https://github.com/vercel/nextjs-postgres-auth-starter"
+docker compose up -d     # Postgres 18 on host port 5433
+pnpm install
+pnpm dev                 # http://localhost:3000
 ```
 
-## Getting Started
+Open <http://localhost:3000> — it redirects to `/admin`.
 
-First, run the development server:
+**First run:** you'll get a **Create first user** screen. That account is automatically made an **admin**. After it exists, self-signup is permanently closed — new users are created from inside the panel by an admin.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| `admin` | Everything, including creating users and changing roles |
+| `partner` | See all financials |
+| `staff` | Enter orders and day-to-day data |
+
+Only an admin can set a user's `role`. If anyone else tries, Payload **silently strips** the field — the request returns `200` but the role is unchanged. Check the database, not the HTTP status, when verifying this.
+
+## Environment
+
+Copy `.env.example` to `.env`. `DATABASE_URI` defaults to the Docker Postgres on **5433** (chosen so it can't collide with a local Postgres on 5432). To use a local Postgres instead:
+
+```
+DATABASE_URI=postgres://postgres:YOUR_PASSWORD@localhost:5432/accounting
+```
+
+## Two things that will bite you
+
+**1. Regenerate the import map after adding any custom admin component.**
 
 ```bash
-pnpm dev
+pnpm generate:importmap
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Payload resolves custom components through `src/app/(payload)/admin/importMap.js`. If it's stale, the affected component silently renders **nothing** — no server error, just an empty area and a console warning. Commit the generated file. It runs automatically in dev, but CI must run it before `build`.
 
-## Learn More
+**2. Postgres 18 changed its Docker mount point.** The volume mounts at `/var/lib/postgresql`, *not* `/var/lib/postgresql/data` like PG ≤17 — the cluster now lives in a version-numbered subdirectory so `pg_upgrade` works. Mounting the old path makes the container crash-loop on boot.
 
-To learn more about Next.js, take a look at the following resources:
+## Migrations
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Local dev uses `push: true` (schema auto-syncs). Production runs migrations explicitly. **Never mix the two against the same database.**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+```bash
+pnpm payload migrate:create <name>   # after a schema change; commit the SQL
+pnpm ci                              # migrate + build (production)
+```
+
+## Scripts
+
+| | |
+| --- | --- |
+| `pnpm dev` | Dev server |
+| `pnpm build` | Production build |
+| `pnpm generate:types` | Regenerate `src/payload-types.ts` |
+| `pnpm generate:importmap` | Regenerate the admin import map |
+| `pnpm generate:db-schema` | Typed Drizzle schema for raw SQL |

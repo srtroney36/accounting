@@ -1,0 +1,75 @@
+/**
+ * Payload's own design tokens (--theme-elevation-*, --base), so light/dark theming comes for
+ * free and this doesn't look bolted onto the list view.
+ */
+
+.buno-pool {
+  background: var(--theme-elevation-50);
+  border: 1px solid var(--theme-elevation-100);
+  border-left: 3px solid var(--theme-success-500);
+  border-radius: 4px;
+  margin-bottom: var(--base);
+  padding: calc(var(--base) * 0.75);
+
+  &__row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.75);
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__label {
+    color: var(--theme-elevation-500);
+    font-size: 0.78rem;
+  }
+
+  &__value {
+    color: var(--theme-elevation-700);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  &__op {
+    color: var(--theme-elevation-400);
+    font-size: 1.1rem;
+    padding-top: calc(var(--base) * 0.5);
+  }
+
+  &__item--total &__value,
+  &__item--total .buno-pool__value {
+    color: var(--theme-text);
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+
+  &__hint {
+    color: var(--theme-elevation-500);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    margin: calc(var(--base) * 0.5) 0 0;
+    max-width: 68ch;
+  }
+
+  // Overdrawn is not an error state to be hidden — it is the one signal this whole design
+  // exists to give. Make it impossible to miss.
+  &--warn {
+    background: var(--theme-error-50);
+    border-color: var(--theme-error-100);
+    border-left-color: var(--theme-error-500);
+
+    .buno-pool__item--total .buno-pool__value {
+      color: var(--theme-error-500);
+    }
+
+    .buno-pool__hint {
+      color: var(--theme-error-700);
+    }
+  }
+}

@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: buno-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: buno_dev
+      POSTGRES_DB: accounting
+    # 5433 on the host so this never collides with a local Postgres on 5432.
+    ports:
+      - '5433:5432'
+    # Postgres 18+ wants a single mount at /var/lib/postgresql (it puts the cluster in a
+    # version-numbered subdir so pg_upgrade can work). Mounting .../data like PG<=17 crashes.
+    volumes:
+      - buno_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d accounting']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  buno_pgdata:
